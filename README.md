@@ -1,56 +1,49 @@
-OBS: Documento fictício para entrega de projeto realizado na DIO.
+# Estudo de Caso — Redução de Custos com Serviços AWS
 
+![AWS](https://img.shields.io/badge/AWS-S3%20%7C%20EC2%20%7C%20Lambda-FF9900?style=flat-square&logo=amazonaws&logoColor=white)
+![Tipo](https://img.shields.io/badge/Tipo-Relatório%20de%20Arquitetura-1F6FEB?style=flat-square)
 
-# RELATÓRIO DE IMPLEMENTAÇÃO DE SERVIÇOS AWS
+> *Nota: estudo de caso fictício desenvolvido como entrega de projeto prático na DIO (18/01/2026) por Demanxier Sampaio Rodrigues.*
 
-Data: 18/01/2026
-Empresa: PharmaSG Distribuidora S.A. 
-Responsável: Demanxier Sampaio Rodrigues
+## Contexto
 
-## Introdução
-Este relatório apresenta o processo de implementação de ferramentas na empresa PharmaSG Distribuidora S.A., realizado por Demanxier S. Rodrigues. O objetivo do projeto foi elencar 3 serviços AWS, com a finalidade de realizar a diminuição de custos imediatos, migrando a infraestrutura física (CapEx) para despesas operacionais variáveis (OpEx) e otimizando a comunicação entre os parceiros do hub.
+**Empresa fictícia:** PharmaSG Distribuidora S.A. (hub farmacêutico)
+**Objetivo:** reduzir custos imediatos trocando infraestrutura física fixa (*CapEx*) por despesas variáveis sob demanda (*OpEx*) na AWS, mantendo conformidade regulatória (ANVISA) e eliminando servidores ociosos.
 
-## Descrição do Projeto
-O projeto de implementação de ferramentas foi dividido em 3 etapas, cada uma com seus objetivos específicos focados na substituição de hardware legado e otimização de processamento de dados. A seguir, serão descritas as etapas do projeto:
+## Arquitetura proposta
 
-Etapa 1: Migração de Armazenamento e Backups
-- Amazon S3 (Simple Storage Service) com S3 Glacier
-- Armazenamento de objetos escalável e de baixo custo (Storage & Archiving).
-- Como um hub farmacêutico, a empresa precisa armazenar terabytes de notas fiscais, canhotos de entrega digitalizados e logs de rastreabilidade de medicamentos por anos devido a regulações da ANVISA.
+```mermaid
+flowchart LR
+    PARC["Farmácias e Laboratórios (EDI / XML)"] --> LAM["AWS Lambda (Serverless)"]
+    LAM --> S3["Amazon S3 (Notas Fiscais / Logs)"]
+    S3 -->|"Lifecycle Policy"| GLAC["S3 Glacier Deep Archive"]
+    ERP["ERP / WMS"] --> EC2["Amazon EC2 + Auto Scaling"]
+    EC2 --> S3
+```
 
-    - Ação: Substituir os servidores de arquivos locais e fitas de backup físicos pelo Amazon S3.
+## As 3 etapas da migração
 
-    - Vantagem de Custo: Utilização de Lifecycle Policies para mover dados antigos automaticamente para o S3 Glacier Deep Archive, que custa uma fração do preço do armazenamento comum, eliminando a compra de novos HDs físicos e manutenção de hardware de armazenamento.
+### Etapa 1 — Armazenamento e retenção legal (`Amazon S3` + `S3 Glacier Deep Archive`)
+- **Cenário:** guarda obrigatória de terabytes de notas fiscais, canhotos digitalizados e logs de rastreabilidade de medicamentos por vários anos.
+- **Ação:** migrar servidores de arquivos locais e fitas físicas para o Amazon S3 com *Lifecycle Policies* movendo documentos antigos automaticamente para o S3 Glacier Deep Archive.
+- **Ganho:** elimina compra/manutenção de discos locais e reduz drasticamente o custo por GB arquivado.
 
-Etapa 2: Flexibilidade de Computação para o ERP/WMS
-- Amazon EC2 (Elastic Compute Cloud) com Auto Scaling
-- Capacidade de computação redimensionável (Compute).
-- O sistema de gestão de armazém (WMS) e o ERP da empresa rodam atualmente em servidores físicos que precisam estar ligados 24/7, mesmo com baixa demanda à noite, e sofrem lentidão no fechamento do mês.
+### Etapa 2 — Computação elástica para ERP/WMS (`Amazon EC2` + `Auto Scaling`)
+- **Cenário:** servidores locais ligados 24/7 com baixa carga à noite e gargalo nos picos de fechamento de mês.
+- **Ação:** hospedar ERP/WMS em instâncias EC2 controladas por Auto Scaling.
+- **Ganho:** escala horizontal apenas nos horários e datas de pico e reduz capacidade em madrugadas e fins de semana.
 
-    - Ação: Hospedar as aplicações em instâncias EC2.
+### Etapa 3 — Integração orientada a eventos (`AWS Lambda`)
+- **Cenário:** recebimento esporádico de arquivos EDI e XMLs de parceiros em um servidor middleware ocioso a maior parte do dia.
+- **Ação:** processar os arquivos sob demanda via funções AWS Lambda.
+- **Ganho:** cobrança estrita por execução/milissegundo — sem custo quando não há tráfego.
 
-    - Vantagem de Custo: Implementar o Auto Scaling, que adiciona servidores automaticamente durante picos de pedidos (fechamento de mês) e desliga servidores durante a madrugada/fins de semana. Isso garante que a empresa pague apenas pela computação que está efetivamente utilizando, ao invés de manter uma infraestrutura ociosa cara.
+## Conclusão e próximos passos
 
-Etapa 3: Integração de Parceiros sem Servidor (Serverless)
-- AWS Lambda
-- Computação sem servidor orientada a eventos (Serverless Integration).
-- O Hub se comunica com várias farmácias e laboratórios para troca de arquivos EDI e XMLs de pedidos. Manter um servidor de integração ligado o tempo todo esperando esses arquivos gera custo desnecessário.
+A combinação de **S3/Glacier**, **EC2 com Auto Scaling** e **Lambda** ataca os três principais centros de desperdício do cenário legado (armazenamento rígido, ociosidade de servidores 24/7 e middleware subutilizado). Como passo seguinte, vale avaliar *Spot Instances* para rotinas batch não críticas e *Savings Plans* para a carga base do ERP.
 
-    - Ação: Utilizar funções AWS Lambda para processar os arquivos de pedidos assim que eles chegam.
+## Referências oficiais
 
-    - Vantagem de Custo: Com o Lambda, não há cobrança por tempo ocioso. A empresa paga apenas pelos milissegundos que o código leva para processar o pedido. Se nenhum pedido chegar em uma hora, o custo é zero, gerando uma economia massiva comparada a manter servidores de middleware tradicionais ligados.
-
-
-
-## Conclusão
-A implementação de ferramentas na empresa PharmaHub Distribuidora S.A. tem como esperado a redução drástica de custos com manutenção de hardware físico (ar-condicionado, energia, suporte técnico) e a eliminação de capacidade ociosa de servidores, o que aumentará a eficiência e a produtividade da empresa. Recomenda-se a continuidade da utilização das ferramentas implementadas e a busca por novas tecnologias, como o uso de Spot Instances, que possam melhorar ainda mais os processos da empresa.
-
-## Anexos
-
-- https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/Welcome.html
-- https://docs.aws.amazon.com/pt_br/ec2/
-- https://docs.aws.amazon.com/pt_br/lambda/?icmpid=docs_homepage_featuredsvcs
-
-Assinatura do Responsável pelo Projeto:
-
-Demanxier Sampaio Rodrigues
+- [Documentação Amazon S3](https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/Welcome.html)
+- [Documentação Amazon EC2](https://docs.aws.amazon.com/pt_br/ec2/)
+- [Documentação AWS Lambda](https://docs.aws.amazon.com/pt_br/lambda/)
